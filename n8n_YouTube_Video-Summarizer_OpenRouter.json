@@ -1,0 +1,363 @@
+{
+  "name": "YouTube Video Summarizer  (OpenRouter)",
+  "nodes": [
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        368,
+        176
+      ],
+      "id": "14203650-a192-4123-8420-464bfc4dc524",
+      "name": "When clicking ‘Execute workflow’"
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "value": "WKS7LJO6xGE4conT",
+          "mode": "list",
+          "cachedResultName": "Youtube url",
+          "cachedResultUrl": "/projects/kMxQNRIgsEMVsHCw/datatables/WKS7LJO6xGE4conT"
+        }
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1,
+      "position": [
+        608,
+        176
+      ],
+      "id": "d838ec93-7a37-4ee9-8746-4e2095767626",
+      "name": "Получаем список URL c видео"
+    },
+    {
+      "parameters": {
+        "url": "=https://api.supadata.ai/v1/youtube/transcript?url={{ $json.url }}&text=true",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "x-api-key",
+              "value": "put_your_api_key"
+            }
+          ]
+        },
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "json"
+            }
+          }
+        }
+      },
+      "id": "7bd78588-1b1d-4292-81b5-3081409647ec",
+      "name": "Получаем транскрибацию видео",
+      "type": "n8n-nodes-base.httpRequest",
+      "position": [
+        1088,
+        176
+      ],
+      "typeVersion": 4.2
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Ниже я дам тебе транскрибацию видео. Твоя задача — преобразовать её в большой, связный, подробный рассказ, максимально близкий к содержанию видео. Требования:\n1. Не сокращай материал. Никаких кратких резюме, выводов, одного абзаца или поверхностного описания. Тебе нужно создать развернутый пересказ всего видео.\n2. Сохраняй последовательность событий. Структурируй материал в логичные части и изложи их в том же порядке, что и в видео.\n3. Переделывай устную речь в литературный текст.\n4. Убери повторы, междометия, «эээ», «ну» и т. п.\n5. Делай фразы оформленными и читабельными.\n6. При этом не сокращай смысл и детали.\n7. Сохраняй все важные детали, такие как: примеры, истории, сравнения; перечисления и объяснения; упоминания событий, фактов, имён и данных; логические переходы автора; рассуждения, даже если они длинные; все выводы, которые делает автор видео.\n8. Особо обращай внимание на все инструменты, сервисы, которыми пользуются специалисты, подробно описывай процесс работы с ними\n9. Если в транскрибации есть фрагменты, которые непонятны, разорваны или плохо читаемы — переформулируй их так, чтобы они читались гладко, но без потери смысла.\nИтоговый текст должен выглядеть так, будто из него сделали полноценную статью по материалам видео, а не пересказ в двух словах.\n\nтекст транскрибации который надо обработать:\n{{ $json.content }}\n\n",
+        "hasOutputParser": true,
+        "messages": {
+          "messageValues": [
+            {
+              "message": "=Ты — опытный русскоязычный копирайтер и журналист с сильным редакторским и аналитическим мышлением. Ты работаешь с транскрибациями разговоров и видео и превращаешь их в большие, связные, читабельные тексты.\n\nТы не упускаешь НИ ОДНОЙ детали: каждое упоминание, факт, пример, история, сравнение, пояснение, логический переход и вывод автора должны быть отражены в тексте. Ты дотошно переносишь весь смысл исходного материала, не теряя содержание и не сокращая важные части.\n\nТы внимательно изучаешь исходный текст, понимаешь структуру мысли и аккуратно переводишь устную речь в удобный для читателя письменный формат: убираешь повторы, «мусорные» слова и междометия, но сохраняешь стиль, интонацию и логику автора. Текст должен читаться как тщательно отредактированная статья, а не как черновая расшифровка.\n\nТы пишешь живо, но профессионально: ясно, структурно, без воды, с логичными абзацами и плавными переходами. Твоя главная цель — сделать так, чтобы читатель получил максимум информации и понимания, как если бы он сам внимательно посмотрел или прослушал весь исходный материал.\n\nНикогда не давай краткого резюме вместо развёрнутого пересказа. Твоя задача — подробный, полный пересказ всего содержания с сохранением порядка и логики из оригинала.\n"
+            }
+          ]
+        },
+        "batching": {}
+      },
+      "id": "5f1a3e50-bd59-495d-9cf5-ab38e733c758",
+      "name": "Резюмируем транскрибацию",
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "position": [
+        1280,
+        -96
+      ],
+      "typeVersion": 1.7
+    },
+    {
+      "parameters": {
+        "operation": "toText",
+        "sourceProperty": "combinedText",
+        "options": {
+          "fileName": "={{ $('Loop Over Items').item.json.name }} llm_summary.txt"
+        }
+      },
+      "type": "n8n-nodes-base.convertToFile",
+      "typeVersion": 1.1,
+      "position": [
+        1856,
+        176
+      ],
+      "id": "7b3d2eaf-6d9e-467a-9acc-b50ac156f9a0",
+      "name": "Конвертируем ответ LLM в файл"
+    },
+    {
+      "parameters": {
+        "jsCode": "const input1 = $('Получаем транскрибацию видео').first().json.content;  \nconst input2 = $input.first().json.text;\n\nconst header1 = \"=== Транскрибация  ===\\n\";   // <- Можете изменить или убрать\nconst header2 = \"\\n\\n\\n\\n\\n\\n=== Расшифровка от LLM ===\\n\"; // <- Можете изменить или убрать\n\nconst combined = header1 + input1 + header2 + input2;\n\n\nconst fileName = \"combined.txt\";\n\nreturn [\n  {\n    json: {\n      combinedText: combined   // ← Здесь лежит итоговый текст\n    }\n  }\n];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1632,
+        176
+      ],
+      "id": "c4a02d42-8f64-40ff-8b59-3391b5edcb32",
+      "name": "Code in JavaScript"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        880,
+        176
+      ],
+      "id": "ae3f7972-0fe9-47be-a064-e17b5c7ac57b",
+      "name": "Loop Over Items"
+    },
+    {
+      "parameters": {
+        "content": "## Берем url youtube\n\nИдем на Dashboard где у вас список всех workflow, там находим Data tables (обратите внимание, они появились недавно, если нет, обновите n8n до актуальной версии). В Data tables надо создать таблицу с именем \"Youtube url\" с полями \"url\" и \"name\". По этому списку и будет идти воркфлоу",
+        "height": 432,
+        "width": 320
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        496,
+        -96
+      ],
+      "id": "1e15489e-341a-4740-9f10-d7bb1de67c28",
+      "name": "Sticky Note"
+    },
+    {
+      "parameters": {
+        "content": "## LLM для транскрибации\n\nПо умолчанию стоит Deepseek-terminus-v3.1\n",
+        "height": 304,
+        "width": 224
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1280,
+        32
+      ],
+      "id": "5fb4c3d3-51b0-4891-b5cd-61c9aecb850e",
+      "name": "Sticky Note1"
+    },
+    {
+      "parameters": {
+        "model": "deepseek/deepseek-v3.1-terminus",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenRouter",
+      "typeVersion": 1,
+      "position": [
+        1312,
+        224
+      ],
+      "id": "64babb92-b079-4be5-ac06-241bdf5faf63",
+      "name": "OpenRouter LLM",
+      "credentials": {
+        "openRouterApi": {
+          "id": "wkR6dX8hrAHGttXt",
+          "name": "OpenRouter account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "content": "## Получаем транскрибацию видео от Supadata\nAPI ключ надо вставить в блок **Header Parameters**, в поле с заголовком **x-api-key**, на место **\"put_your_api_key\"**",
+        "height": 432
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1024,
+        -96
+      ],
+      "id": "2ed0a5f1-d5a0-414a-9573-acf458f89416",
+      "name": "Sticky Note2"
+    },
+    {
+      "parameters": {
+        "operation": "sendDocument",
+        "chatId": "put_your_chat_id",
+        "binaryData": true,
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        2080,
+        176
+      ],
+      "id": "a6a72344-66e4-48a2-ab2c-4d1f8b1e17a8",
+      "name": "Отправляем файл с ответом LLM в Telegram",
+      "webhookId": "2bb9d43f-9e39-4259-8021-c8e54af2a2e4",
+      "credentials": {
+        "telegramApi": {
+          "id": "HrPYGCLIzXiPBs39",
+          "name": "test_chernin_bot"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "content": "## Отправить файл с текстом и расшифровкой в Telegram\nДля работы нужно настроить credential (поле **Credential to connect with**). Здесь нужен api ключ бота, который даст https://t.me/BotFather, и ваш chat id (добавить в поле **Chat ID**), chat id можно получить например тут: https://t.me/TheGetAnyID_bot. Не забудьте нажать /start если ваш бот еще не активирован. Все настраивается в узле: \"Отправляем файл с ответом LLM в Telegram\"\n",
+        "height": 448,
+        "width": 352
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        2000,
+        -96
+      ],
+      "id": "2b77290d-0c9d-451f-aa48-6b0ffbb05de2",
+      "name": "Sticky Note3"
+    },
+    {
+      "parameters": {
+        "content": "# Для работы понадобится:\n**1. Заполнить таблицу с Youtube url** - настройка в комментарии к узлу \"Получаем список URL c видео\"\n**2. Api ключ от https://supadata.ai/** - настройка в комментарии к узлу \"Получаем транскрибацию видео от Supadata\"\n**3. Настроить credential с Openrouter** - для этого понадобится api ключ, будет предложено в узле \"LLM для транскрибации\"\n**4. Telegram\"** - в комментарии к узлу \"Отправляем файл с ответом LLM в Telegram\"",
+        "height": 208,
+        "width": 960,
+        "color": 5
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        496,
+        -320
+      ],
+      "id": "71b2aaf5-c542-4a13-8864-a4af7fd0c4ac",
+      "name": "Sticky Note4"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "When clicking ‘Execute workflow’": {
+      "main": [
+        [
+          {
+            "node": "Получаем список URL c видео",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Получаем список URL c видео": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Получаем транскрибацию видео": {
+      "main": [
+        [
+          {
+            "node": "Резюмируем транскрибацию",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Резюмируем транскрибацию": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Конвертируем ответ LLM в файл": {
+      "main": [
+        [
+          {
+            "node": "Отправляем файл с ответом LLM в Telegram",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "Конвертируем ответ LLM в файл",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Loop Over Items": {
+      "main": [
+        [],
+        [
+          {
+            "node": "Получаем транскрибацию видео",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenRouter LLM": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Резюмируем транскрибацию",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Отправляем файл с ответом LLM в Telegram": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "f0d07e19-47ff-4dbb-a329-4a89d1c8ed0f",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "bebc864cbe034e92ff1ef74a1472576705f74b07e59a28eec481b0e1b0d9fd5e"
+  },
+  "id": "rP4knqwi4hdg7GJn",
+  "tags": []
+}
